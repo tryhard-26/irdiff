@@ -6,19 +6,6 @@ using namespace llvm;
 
 namespace irdiff {
 
-static bool diffTexts(const std::string &Before, const std::string &After,
-                      const DiffOptions &O, ModuleDiff &D, std::string &Err) {
-  LoadResult A = loadModuleFromBuffer(Before, "before", false);
-  LoadResult B = loadModuleFromBuffer(After, "after", false);
-  if (!A.L || !B.L) {
-    Err = !A.L ? A.Error : B.Error;
-    return false;
-  }
-  D = diffModules(*A.L, *B.L, O);
-  D.Compat.clear();
-  return true;
-}
-
 bool traceLog(const std::string &Path, const DiffOptions &O,
               std::vector<PassStep> &Steps, std::vector<std::string> &Notes,
               std::string &Err) {
@@ -29,16 +16,16 @@ bool traceLog(const std::string &Path, const DiffOptions &O,
   }
   struct Seg {
     std::string Kind, Pass, Unit;
-    std::string Text;
+    const char *Begin = nullptr, *End = nullptr;
     bool Omitted = false;
+    StringRef text() const { return StringRef(Begin, End - Begin); }
   };
   std::vector<Seg> Segs;
   StringRef Rest = (*Buf)->getBuffer();
   while (!Rest.empty()) {
     auto [Line, Next] = Rest.split('\n');
-    Rest = Next;
-    StringRef T = Line.trim();
-    StringRef H = T;
+    const char *After = Rest.end() - Next.size();
+    StringRef H = Line.trim();
     H.consume_front("; ");
     if (H.starts_with("*** IR Dump") || H.starts_with("*** IR Pass")) {
       Seg S;
@@ -61,25 +48,26 @@ bool traceLog(const std::string &Path, const DiffOptions &O,
       S.Pass = H.substr(0, On).str();
       if (On != StringRef::npos)
         S.Unit = H.substr(On + 4).str();
+      S.Begin = S.End = After;
       Segs.push_back(std::move(S));
-      continue;
+    } else if (!Segs.empty()) {
+      Segs.back().End = After;
     }
-    if (!Segs.empty())
-      Segs.back().Text += Line.str() + "\n";
+    Rest = Next;
   }
   if (Segs.empty()) {
     Err = Path + ": no '*** IR Dump' sections found; produce the log with "
                  "-print-after-all (or -print-changed) and -print-module-scope";
     return false;
   }
-  std::string Prev;
-  bool HavePrev = false;
+  // each snapshot is parsed once and reused as the next step's "before"
+  std::unique_ptr<Loaded> Prev;
   unsigned Index = 0;
   for (Seg &S : Segs) {
     ++Index;
-    if (S.Omitted || StringRef(S.Text).trim().empty())
+    StringRef Tx = S.text();
+    if (S.Omitted || Tx.trim().empty())
       continue;
-    StringRef Tx(S.Text);
     if (!Tx.contains("target triple") && !Tx.contains("source_filename") &&
         !Tx.contains("; ModuleID")) {
       Err = Path + ": dump for '" + S.Pass +
@@ -87,32 +75,32 @@ bool traceLog(const std::string &Path, const DiffOptions &O,
             "with -print-module-scope";
       return false;
     }
+    LoadResult R = loadModuleFromBuffer(Tx.str(), "dump", false);
+    if (!R.L) {
+      Err = Path + ": cannot parse dump after '" + S.Pass + "': " + R.Error;
+      return false;
+    }
     if (S.Kind == "Start" || S.Kind == "Before") {
-      Prev = S.Text;
-      HavePrev = true;
+      Prev = std::move(R.L);
       continue;
     }
-    if (!HavePrev) {
+    if (!Prev) {
       Notes.push_back("no initial snapshot before '" + S.Pass +
                       "'; its changes cannot be attributed");
-      Prev = S.Text;
-      HavePrev = true;
+      Prev = std::move(R.L);
       continue;
     }
     PassStep St;
     St.Run.Index = Index;
     St.Run.Pass = S.Pass;
     St.Run.Unit = S.Unit;
-    std::string E;
-    if (!diffTexts(Prev, S.Text, O, St.Diff, E)) {
-      Err = Path + ": cannot parse dump after '" + S.Pass + "': " + E;
-      return false;
-    }
+    St.Diff = diffModules(*Prev, *R.L, O);
+    St.Diff.Compat.clear();
     bool Any = !St.Diff.ModuleChanges.empty();
     for (auto &F : St.Diff.Funcs)
       Any |= !F.Changes.empty();
     St.Run.Changed = Any;
-    Prev = std::move(S.Text);
+    Prev = std::move(R.L);
     if (Any)
       Steps.push_back(std::move(St));
   }

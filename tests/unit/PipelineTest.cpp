@@ -200,6 +200,25 @@ TEST(pipeline, replay_rejects_function_scoped_log) {
   CHECK_MSG(Err.find("print-module-scope") != std::string::npos, Err);
 }
 
+TEST(pipeline, replay_handles_missing_final_newline) {
+  std::string P = t::scratch("no-eol.log");
+  {
+    std::error_code EC;
+    llvm::raw_fd_ostream OS(P, EC);
+    OS << "; ModuleID = 'm'\n*** IR Dump At Start ***\n; ModuleID = 'm'\n"
+          "define i32 @f(i32 %x) {\n  %r = mul i32 %x, 8\n  ret i32 %r\n}\n"
+          "*** IR Dump After InstCombinePass on f ***\n; ModuleID = 'm'\n"
+          "define i32 @f(i32 %x) {\n  %r = shl i32 %x, 3\n  ret i32 %r\n}";
+  }
+  std::vector<PassStep> Steps;
+  std::vector<std::string> Notes;
+  std::string Err;
+  CHECK_MSG(traceLog(P, DiffOptions(), Steps, Notes, Err), Err);
+  CHECK_EQ(Steps.size(), 1u);
+  CHECK_EQ(Steps[0].Run.Pass, std::string("InstCombinePass"));
+  CHECK(Notes.empty());
+}
+
 TEST(pipeline, replay_rejects_non_log) {
   std::vector<PassStep> Steps;
   std::vector<std::string> Notes;

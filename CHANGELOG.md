@@ -3,6 +3,10 @@
 All notable changes are listed here. Versions follow semantic versioning;
 the JSON output carries its own `schema` number.
 
+## Unreleased
+
+- `passes --from-log` reads dumps straight from the mapped log and parses each snapshot once, instead of copying the whole log and re-parsing every step, which cuts memory use and time on large `-print-module-scope` logs.
+
 ## 2.0.0 - 2026-10-26
 
 - `passes` no longer fails with "could not read back a pass snapshot" when
