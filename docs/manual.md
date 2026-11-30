@@ -294,7 +294,7 @@ first as an `@@ module @@` hunk.
 
 ```json
 {
-  "tool": {"name": "irdiff", "version": "2.0.0", "llvm": "22.1.4", "schema": 1},
+  "tool": {"name": "irdiff", "version": "2.0.1", "llvm": "22.1.4", "schema": 1},
   "command": "diff",
   "inputs": {"a": {"path": "...", "format": "text", "producer": "", "triple": "...",
                    "data_layout": "...", "functions": 2, "declarations": 0,

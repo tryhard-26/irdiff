@@ -47,7 +47,7 @@ self-contained archives (LLVM linked statically) for:
 | macOS 15+ x86_64 | `irdiff-<version>-macos-x86_64.tar.gz` |
 
 ```sh
-V=2.0.0; P=linux-x86_64
+V=2.0.1; P=linux-x86_64
 curl -LO https://github.com/tryhard-26/irdiff/releases/download/v$V/irdiff-$V-$P.tar.gz
 curl -LO https://github.com/tryhard-26/irdiff/releases/download/v$V/SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS        # macOS: shasum -a 256 --ignore-missing -c SHA256SUMS

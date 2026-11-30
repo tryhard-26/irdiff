@@ -3,10 +3,11 @@
 All notable changes are listed here. Versions follow semantic versioning;
 the JSON output carries its own `schema` number.
 
-## Unreleased
+## 2.0.1 - 2026-12-01
 
 - `passes --from-log` reads dumps straight from the mapped log and parses each snapshot once, instead of copying the whole log and re-parsing every step, which cuts memory use and time on large `-print-module-scope` logs.
 - Unified output prints context lines with the second file's value numbering, matching the `+` lines beside them, instead of the first file's.
+- CI actions updated to checkout 7, upload-artifact 7 and download-artifact 8.
 
 ## 2.0.0 - 2026-10-26
 

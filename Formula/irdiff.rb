@@ -1,8 +1,8 @@
 class Irdiff < Formula
   desc "Compare LLVM IR and explain optimization changes"
   homepage "https://github.com/tryhard-26/irdiff"
-  url "https://github.com/tryhard-26/irdiff/releases/download/v2.0.0/irdiff-2.0.0-src.tar.gz"
-  sha256 "81dbfbd4ca76669021ffdc5eddc7c21c1b2c38d2a83bac9cdcb79ae41dbf8862"
+  url "https://github.com/tryhard-26/irdiff/releases/download/v2.0.1/irdiff-2.0.1-src.tar.gz"
+  sha256 "0b9a3a9b905e5c35b0e0783360660494c2e1dbf72e11578b0d9d0acf93a3fe9d"
   license "Apache-2.0"
   head "https://github.com/tryhard-26/irdiff.git", branch: "main"
 
