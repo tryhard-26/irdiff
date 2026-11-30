@@ -150,12 +150,12 @@ TEST(cli, unified_context_uses_new_side_numbering) {
     OS << Body;
     return P;
   };
-  std::string A = Write("ctx_a.ll",
-                        "define i32 @f(i32) {\n  %2 = add i32 %0, 5\n"
+  std::string A =
+      Write("ctx_a.ll", "define i32 @f(i32) {\n  %2 = add i32 %0, 5\n"
                         "  %3 = add i32 %0, 1\n  %4 = mul i32 %3, 2\n"
                         "  ret i32 %4\n}\n");
-  std::string B = Write("ctx_b.ll",
-                        "define i32 @f(i32) {\n  %2 = add i32 %0, 1\n"
+  std::string B =
+      Write("ctx_b.ll", "define i32 @f(i32) {\n  %2 = add i32 %0, 1\n"
                         "  %3 = mul i32 %2, 2\n  ret i32 %3\n}\n");
   t::Run U = t::run({A, B, "--format=unified"});
   CHECK(U.Out.find("-  %2 = add i32 %0, 5") != std::string::npos);
