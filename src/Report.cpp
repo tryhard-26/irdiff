@@ -365,7 +365,7 @@ void printUnified(Painter &P, const ModuleDiff &D, const Options &O,
         switch (Rw.T) {
         case Row::Same:
         case Row::Label:
-          OS << " " << Rw.Left << Note << "\n";
+          OS << " " << (Rw.Right.empty() ? Rw.Left : Rw.Right) << Note << "\n";
           break;
         case Row::Del:
           P.col(raw_ostream::RED);

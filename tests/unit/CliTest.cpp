@@ -2,6 +2,7 @@
 
 #include "llvm/Support/JSON.h"
 #include "llvm/Support/MemoryBuffer.h"
+#include "llvm/Support/raw_ostream.h"
 
 using namespace irdiff;
 
@@ -139,6 +140,27 @@ TEST(cli, unified_and_side_by_side) {
   t::Run C = t::run({F("rename_a.ll"), F("rename_b.ll"), "--format=unified",
                      "--names=canonical", "--all"});
   CHECK_EQ(C.Exit, 1);
+}
+
+TEST(cli, unified_context_uses_new_side_numbering) {
+  auto Write = [](const char *Name, const char *Body) {
+    std::string P = t::scratch(Name);
+    std::error_code EC;
+    llvm::raw_fd_ostream OS(P, EC);
+    OS << Body;
+    return P;
+  };
+  std::string A = Write("ctx_a.ll",
+                        "define i32 @f(i32) {\n  %2 = add i32 %0, 5\n"
+                        "  %3 = add i32 %0, 1\n  %4 = mul i32 %3, 2\n"
+                        "  ret i32 %4\n}\n");
+  std::string B = Write("ctx_b.ll",
+                        "define i32 @f(i32) {\n  %2 = add i32 %0, 1\n"
+                        "  %3 = mul i32 %2, 2\n  ret i32 %3\n}\n");
+  t::Run U = t::run({A, B, "--format=unified"});
+  CHECK(U.Out.find("-  %2 = add i32 %0, 5") != std::string::npos);
+  CHECK_MSG(U.Out.find("   %3 = mul i32 %2, 2") != std::string::npos, U.Out);
+  CHECK(U.Out.find("   %4 = mul i32 %3, 2") == std::string::npos);
 }
 
 TEST(cli, filters) {

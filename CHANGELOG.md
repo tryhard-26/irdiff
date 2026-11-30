@@ -6,6 +6,7 @@ the JSON output carries its own `schema` number.
 ## Unreleased
 
 - `passes --from-log` reads dumps straight from the mapped log and parses each snapshot once, instead of copying the whole log and re-parsing every step, which cuts memory use and time on large `-print-module-scope` logs.
+- Unified output prints context lines with the second file's value numbering, matching the `+` lines beside them, instead of the first file's.
 
 ## 2.0.0 - 2026-10-26
 
